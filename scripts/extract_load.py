@@ -68,6 +68,9 @@ def fetch_openmeteo_aqi(past_days: int = 7) -> pd.DataFrame: # มาตรา�
     now = pd.Timestamp.now(tz="Asia/Bangkok")
     df = df[df["observed_at"] <= now].copy()
 
+    if df.empty:
+        raise ValueError("Error: No air quality data returned")
+
     # แปลงเป็น Timezone-naive เพื่อให้เก็บลง PostgreSQL TIMESTAMP ได้สะอาด
     df["observed_at"] = df["observed_at"].dt.tz_localize(None)
     df["ingested_at"] = now.tz_localize(None)
