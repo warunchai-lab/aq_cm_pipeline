@@ -9,7 +9,7 @@ from retry_requests import retry
 def fetch_openmeteo_aqi(past_days: int = 7) -> pd.DataFrame: # มาตราฐาน 7 วันย้อนหลัง
     # Setup the Open-Meteo API client with cache and retry on error
     cache_dir = os.path.join(os.getenv("TEMP", "/tmp"), "openmeteo_cache") # เก็บใน %Temp% แทน
-    cache_session = requests_cache.CachedSession(cache_dir, expire_after = 3600) # 3600 วินาที
+    cache_session = requests_cache.CachedSession(cache_dir, expire_after = 300) # 300 วินาที
     retry_session = retry(cache_session, retries = 5, backoff_factor = 0.2) # 5 ครั้ง ครั้งละ 0.2 * (2 ^ จำนวนครั้ง)
     openmeteo = openmeteo_requests.Client(session = retry_session)
 
