@@ -4,6 +4,8 @@ import pandas as pd
 import requests_cache
 from retry_requests import retry
 
+#Modify from https://open-meteo.com/en/docs/air-quality-api
+
 def fetch_openmeteo_aqi(past_days: int = 7) -> pd.DataFrame: # มาตราฐาน 7 วันย้อนหลัง
     # Setup the Open-Meteo API client with cache and retry on error
     cache_dir = os.path.join(os.getenv("TEMP", "/tmp"), "openmeteo_cache") # เก็บใน %Temp% แทน
