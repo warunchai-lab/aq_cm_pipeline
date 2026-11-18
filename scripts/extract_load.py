@@ -3,6 +3,7 @@ import os
 import pandas as pd
 import requests_cache
 from retry_requests import retry
+from sqlalchemy import create_engine, text, inspect
 
 #Modify from https://open-meteo.com/en/docs/air-quality-api
 
@@ -79,7 +80,49 @@ def fetch_openmeteo_aqi(past_days: int = 7) -> pd.DataFrame: # มาตรา�
 
     return df
 
+def get_db_engine():
+    host = os.getenv("DW_HOST", "localhost")
+    port = os.getenv("DW_PORT", "5432")
+    user = os.getenv("DW_USER", "de_user")
+    password = os.getenv("DW_PASS", "de_password")
+    db_name = os.getenv("DW_NAME", "warehouse_db")
+    return create_engine(f"postgresql+psycopg2://{user}:{password}@{host}:{port}/{db_name}")
+
+def get_load_mode(engine, schema_name="raw", table_name="cnx_air_quality") -> int:
+    # เช็กตารางปลายทาง: ถ้ายังว่างให้ดึงย้อนหลัง 7 วัน (Backfill) ถ้ามีข้อมูลแล้วดึงแค่ 1 วัน (Incremental)
+    inspector = inspect(engine)
+    if not inspector.has_table(table_name, schema=schema_name):
+        print("Table does not exist. Running INITIAL BACKFILL (past 7 days)...")
+        return 7
+
+    with engine.connect() as conn:
+        count = conn.execute(text(f"SELECT COUNT(*) FROM {schema_name}.{table_name}")).scalar()
+        if count == 0:
+            print("Table is empty. Running INITIAL BACKFILL (past 7 days)...")
+            return 7
+
+    print("Existing data found. Running INCREMENTAL LOAD (past 1 day)...")
+    return 1
+
+def load_to_raw(df: pd.DataFrame, engine, schema_name="raw", table_name="cnx_air_quality"):
+    min_time = df["observed_at"].min()
+    max_time = df["observed_at"].max()
+
+    with engine.begin() as conn:
+        df.head(0).to_sql(table_name, conn, schema=schema_name, if_exists="append", index=False)
+        delete_sql = text(f"""
+            DELETE FROM {schema_name}.{table_name} 
+            WHERE observed_at >= :min_t AND observed_at <= :max_t
+        """)
+        conn.execute(delete_sql, {"min_t": min_time, "max_t": max_time})
+        df.to_sql(table_name, conn, schema=schema_name, if_exists="append", index=False)
+        print(f"Successfully loaded {len(df)} rows ({min_time} to {max_time}) into {schema_name}.{table_name}")
+
+def run_etl():
+    engine = get_db_engine()
+    past_days = get_load_mode(engine)
+    df = fetch_openmeteo_aqi(past_days=past_days)
+    load_to_raw(df, engine)
+
 if __name__ == "__main__":
-    df = fetch_openmeteo_aqi(past_days=7)
-    print(df.info())
-    print(df.tail())
+    run_etl()
