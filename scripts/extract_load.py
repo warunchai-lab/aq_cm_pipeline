@@ -96,8 +96,8 @@ def get_load_mode(engine, schema_name="raw", table_name="cnx_air_quality") -> in
         return 7
 
     with engine.connect() as conn:
-        count = conn.execute(text(f"SELECT COUNT(*) FROM {schema_name}.{table_name}")).scalar()
-        if count == 0:
+        has_data = conn.execute(text(f'SELECT 1 FROM "{schema_name}"."{table_name}" LIMIT 1')).scalar()
+        if not has_data:
             print("Table is empty. Running INITIAL BACKFILL (past 7 days)...")
             return 7
 
@@ -118,11 +118,11 @@ def load_to_raw(df: pd.DataFrame, engine, schema_name="raw", table_name="cnx_air
         df.to_sql(table_name, conn, schema=schema_name, if_exists="append", index=False)
         print(f"Successfully loaded {len(df)} rows ({min_time} to {max_time}) into {schema_name}.{table_name}")
 
-def run_etl():
+def run_el():
     engine = get_db_engine()
     past_days = get_load_mode(engine)
     df = fetch_openmeteo_aqi(past_days=past_days)
     load_to_raw(df, engine)
 
 if __name__ == "__main__":
-    run_etl()
+    run_el()
