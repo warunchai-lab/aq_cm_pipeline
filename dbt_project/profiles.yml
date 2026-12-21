@@ -1,0 +1,12 @@
+dbt_project:
+  outputs:
+    dev:
+      dbname: "{{ env_var('DW_NAME', 'warehouse_db') }}"
+      host: "{{ env_var('DW_HOST', 'localhost') }}"
+      pass: "{{ env_var('DW_PASS', 'de_password') }}"
+      port: "{{ env_var('DW_PORT', 5432) | int }}"
+      schema: analytics
+      threads: 4
+      type: postgres
+      user: "{{ env_var('DW_USER', 'de_user') }}"
+  target: dev
