@@ -2,7 +2,7 @@ version: 2
 models:
   - name: stg_air_quality
     columns:
-      - name: obesrved_at
+      - name: observed_at
         tests: [unique, not_null]
       - name: pm2_5_ugm3
         tests: [not_null]

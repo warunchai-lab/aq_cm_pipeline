@@ -1,5 +1,5 @@
 SELECT
-    MD5(CAST(observed_at AS TEXT) || city) AS observation_id,
+    MD5(CAST(observed_at AS TEXT)) AS observation_id,
     observed_date AS date_key,
     observed_at,
     observed_hour,
