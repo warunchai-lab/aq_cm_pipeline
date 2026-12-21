@@ -11,6 +11,6 @@ SELECT
     COALESCE(NULLIF(sulphur_dioxide, 'NaN'), 0)::NUMERIC(10,2) AS so2_ugm3,
     COALESCE(NULLIF(ozone, 'NaN'), 0)::NUMERIC(10,2) AS o3_ugm3,
     COALESCE(NULLIF(methane, 'NaN'), 0)::NUMERIC(10,2) AS ch4_ugm3,
-    ingrested_at
+    ingested_at
 FROM raw.cnx_air_quality
 WHERE observed_at IS NOT NULL
