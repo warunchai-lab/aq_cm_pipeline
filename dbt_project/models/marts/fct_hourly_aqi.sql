@@ -3,7 +3,6 @@ SELECT
     observed_date AS date_key,
     observed_at,
     observed_hour,
-    city,
     pm2_5_ugm3,
     pm10_ugm3,
     dust_ugm3,
