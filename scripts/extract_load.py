@@ -113,7 +113,7 @@ def load_to_raw(df: pd.DataFrame, engine, schema_name="raw", table_name="cnx_air
         # 1. สร้างตารางเปล่าอัตโนมัติในครั้งแรก (ใช้ raw connection เพื่อให้ pandas 2.2 + sqlalchemy 1.4 ทำงานได้)
         df.head(0).to_sql(
             table_name,
-            engine,
+            conn,
             schema=schema_name,
             if_exists="append",
             index=False
@@ -125,7 +125,7 @@ def load_to_raw(df: pd.DataFrame, engine, schema_name="raw", table_name="cnx_air
         """)
         conn.execute(delete_sql, {"min_t": min_time, "max_t": max_time})
         # 3. โหลดข้อมูลใหม่ (ส่ง engine เข้าไปตรงๆ แทน conn เพื่อเลี่ยงบัค .cursor())
-        df.to_sql(table_name, engine, schema=schema_name, if_exists="append", index=False)
+        df.to_sql(table_name, conn, schema=schema_name, if_exists="append", index=False)
         print(f"Successfully loaded {len(df)} rows ({min_time} to {max_time}) into {schema_name}.{table_name}")
         
 
