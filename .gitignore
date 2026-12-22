@@ -5,3 +5,5 @@ logs/
 dbt_project/.user.yml
 .agents/
 .env
+requirements.in
+assets/
