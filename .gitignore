@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+logs/
+dbt_project/.user.yml
+.agents/
+.env
