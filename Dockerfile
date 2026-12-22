@@ -1,4 +1,4 @@
-FROM apache/airflow:2.10.2-3.12.10
+FROM apache/airflow:3.4.1-python3.12
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends git && apt-get clean
 USER airflow

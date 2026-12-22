@@ -16,13 +16,13 @@ default_args = {
 with DAG(
     dag_id="cnx_air_quality_incremental_elt",
     default_args=default_args,
-    schedule_interval="15 * * * *",
+    schedule="@hourly",
     start_date=datetime(2026, 11, 1),
     catchup=False,
     tags=["portfolio", "elt", "dbt", "chiang_mai"],
 ) as dag:
 
-    t1 = PythonOperator(task_id="extract_and_load_raw", python_callable=run_etl)
+    t1 = PythonOperator(task_id="extract_and_load_raw", python_callable=run_el)
     t2 = BashOperator(task_id="dbt_run", bash_command="cd /opt/airflow/dbt_project && dbt run --profiles-dir .")
     t3 = BashOperator(task_id="dbt_test", bash_command="cd /opt/airflow/dbt_project && dbt test --profiles-dir .")
 

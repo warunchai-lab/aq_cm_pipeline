@@ -10,6 +10,34 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U de_user -d warehouse_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  airflow:
+    build: .
+    container_name: aq_cm_airflow
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://de_user:de_password@postgres:5432/warehouse_db
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      DW_HOST: postgres
+      DW_PORT: 5432
+      DW_USER: de_user
+      DW_PASS: de_password
+      DW_NAME: warehouse_db
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./scripts:/opt/airflow/scripts
+      - ./dbt_project:/opt/airflow/dbt_project
+    command: >
+      bash -c "airflow db migrate &&
+               airflow standalone"
 volumes:
   postgres_data:

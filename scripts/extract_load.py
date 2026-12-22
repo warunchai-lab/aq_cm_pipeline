@@ -109,14 +109,25 @@ def load_to_raw(df: pd.DataFrame, engine, schema_name="raw", table_name="cnx_air
     max_time = df["observed_at"].max()
 
     with engine.begin() as conn:
-        df.head(0).to_sql(table_name, conn, schema=schema_name, if_exists="append", index=False)
+        conn.execute(text(f"CREATE SCHEMA IF NOT EXISTS {schema_name};"))
+        # 1. สร้างตารางเปล่าอัตโนมัติในครั้งแรก (ใช้ raw connection เพื่อให้ pandas 2.2 + sqlalchemy 1.4 ทำงานได้)
+        df.head(0).to_sql(
+            table_name,
+            engine,
+            schema=schema_name,
+            if_exists="append",
+            index=False
+        )
+        # 2. Idempotency: ลบข้อมูลช่วงเวลาที่ดึงมาใหม่ทิ้งก่อนเขียนทับ
         delete_sql = text(f"""
             DELETE FROM {schema_name}.{table_name} 
             WHERE observed_at >= :min_t AND observed_at <= :max_t
         """)
         conn.execute(delete_sql, {"min_t": min_time, "max_t": max_time})
-        df.to_sql(table_name, conn, schema=schema_name, if_exists="append", index=False)
+        # 3. โหลดข้อมูลใหม่ (ส่ง engine เข้าไปตรงๆ แทน conn เพื่อเลี่ยงบัค .cursor())
+        df.to_sql(table_name, engine, schema=schema_name, if_exists="append", index=False)
         print(f"Successfully loaded {len(df)} rows ({min_time} to {max_time}) into {schema_name}.{table_name}")
+        
 
 def run_el():
     engine = get_db_engine()
